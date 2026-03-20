@@ -1,0 +1,79 @@
+# StealthPlugin
+
+A Spigot/Bukkit plugin that hides selected commands and player activity from the server console log.
+
+## Features
+- Hide specific commands (e.g. `/gamemode`, `/tp`, `/give`) from ever appearing in console
+- Hide ALL commands run by specific players (by UUID)
+- Hides the stealth management commands themselves
+- Works for both **in-game commands** and **console commands**
+- Fully configurable via `config.yml` or in-game commands
+- Commands still **execute normally** — they're just invisible in the log
+
+---
+
+## Requirements
+- Spigot or Paper **1.19+** (also works on 1.20/1.21)
+- Java 17+
+
+---
+
+## Installation
+1. Build with Maven: `mvn clean package`
+2. Copy `target/StealthPlugin-1.0.0.jar` to your server's `/plugins/` folder
+3. Restart the server
+4. Edit `plugins/StealthPlugin/config.yml` as needed
+
+---
+
+## Configuration (`config.yml`)
+
+```yaml
+hide-player-commands: true       # Hide commands from stealth players
+hide-console-commands: true      # Hide stealth commands typed in console
+hide-command-output: true        # Suppress output messages too
+
+stealth-commands:                # Commands to always hide (no slash needed)
+  - gamemode
+  - tp
+  - give
+  - op
+  - ban
+  - kick
+  - stealthadd
+  - stealthremove
+  - stealthlist
+  - stealthreload
+
+stealth-players: []              # UUIDs auto-managed via /stealthadd player
+```
+
+---
+
+## In-Game Commands (requires OP or `stealth.admin` permission)
+
+| Command | Description |
+|---|---|
+| `/stealthadd player <name>` | Hide ALL commands from this player |
+| `/stealthadd command <cmd>` | Hide a specific command (e.g. `tp`) |
+| `/stealthremove player <name>` | Remove player from stealth list |
+| `/stealthremove command <cmd>` | Remove command from stealth list |
+| `/stealthlist` | Show current stealth players and commands |
+| `/stealthreload` | Reload config from disk |
+
+---
+
+## How It Works
+
+1. **Event Listener** — Intercepts `PlayerCommandPreprocessEvent` and `ServerCommandEvent` at LOWEST priority. If the command/player matches, it arms a suppression flag.
+
+2. **Log4j2 Filter** — Installed directly into Log4j's root logger at plugin startup. Intercepts log messages before they're written to console or log file. Matches and drops lines containing suppressed commands (e.g. "issued server command: /gamemode").
+
+3. **Commands still execute** — Nothing is cancelled. Only the logging is suppressed.
+
+---
+
+## Notes
+- The management commands (`/stealthadd`, etc.) are also in the stealth list by default so they won't appear in the log.
+- To hide yourself completely, do `/stealthadd player YourName` — all your commands will be invisible.
+- The plugin hides from both **console window** and **log files** (`logs/latest.log`).
